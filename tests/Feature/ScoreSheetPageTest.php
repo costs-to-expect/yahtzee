@@ -53,6 +53,7 @@ class ScoreSheetPageTest extends TestCase
                 'lower' => route('game.score-lower.action'),
                 'clear' => route('game.score-clear.action'),
                 'players' => route('game.player-scores', ['game_id' => 'g-1']),
+                'activity' => route('game.activity', ['game_id' => 'g-1']),
                 'back' => route('home'),
                 'complete' => route('game.complete.action', ['game_id' => 'g-1']),
             ],

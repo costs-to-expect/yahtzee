@@ -164,6 +164,16 @@ class ServiceTest extends TestCase
         self::assertSame(['dice' => 'ones'], json_decode($request['parameters'], true));
     }
 
+    public function test_a_games_log_is_read_with_a_get(): void
+    {
+        (new Service('token'))->getGameLog('rt-1', 'r-1', 'g-1');
+
+        $request = $this->lastRequest();
+
+        self::assertSame('GET', $request->method());
+        self::assertSame('http://'.self::GAMES.'/g-1/log', $request->url());
+    }
+
     public function test_a_game_is_updated_by_patching_the_game(): void
     {
         (new Service('token'))->updateGame('rt-1', 'r-1', 'g-1', ['complete' => 1]);

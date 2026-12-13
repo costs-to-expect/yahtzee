@@ -2,6 +2,22 @@
 
 The complete changelog for the Costs to Expect REST API, our changelog follows the format defined at https://keepachangelog.com/en/1.0.0/
 
+## [1.17.0] - [2026-12-13]
+### Added
+- An Activity section on the signed-in score sheet, under "Everyone". It shows the latest 30 scores saved in the game,
+  from the signed-in sheet and from every public link, newest first, worded for people ("Ben scored three fours (12)",
+  "Ada scratched their large straight") with who, and when. A Yahtzee, or an extra one, stands out and a score that
+  arrives while the sheet is open is marked as new.
+- It reads the game's log in the API, which the app already wrote an entry to for every score, so there is nothing new
+  to store and nothing to migrate (`GET /game/{game_id}/activity`, `App\Support\ActivityFeed`).
+- The sheet reads it about every 30 seconds, `ACTIVITY_SECONDS` sets that (15 to 300). It stops while the tab is hidden
+  and picks up again when it is shown, reads once for a finished game and waits longer after a failed read.
+- Tests for all of it, the browser tests read the log back from the mock API (`activity.js`).
+### Changed
+- Public score sheets are unchanged: they never have the section, its address or the names of the host's players, and
+  the setting that hides the scoreboard from the players does not hide the activity from the person running the game.
+- CSS v1.3.0, JS 1.3.0.
+
 ## [1.16.0] - [2026-11-18]
 ### Added
 - Added an option when starting a game to hide the scoreboard on the public scoresheets. 

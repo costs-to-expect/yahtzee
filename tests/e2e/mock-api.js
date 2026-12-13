@@ -227,7 +227,17 @@ http.createServer(async (req, res) => {
     }
 
     m = p.match(new RegExp('^' + base + '/([^/]+)/log$'));
-    if (m && req.method === 'POST') { state.logs.push(Object.assign({ game: m[1] }, body)); return send(res, 201, { id: 'log-' + (++seq) }); }
+    if (m && req.method === 'POST') {
+        const id = 'log-' + (++seq);
+        state.logs.push(Object.assign({ game: m[1], id, created: iso(0) }, body));
+        return send(res, 201, { id });
+    }
+    // The game's log as the real API sends it: all of it, newest first, the parameters decoded
+    if (m && req.method === 'GET') {
+        return send(res, 200, state.logs.filter(l => l.game === m[1]).reverse().map(l => ({
+            id: l.id, message: l.message, parameters: l.parameters ? JSON.parse(l.parameters) : null, created: l.created, updated: l.created
+        })));
+    }
 
     send(res, 404, { message: 'The mock API does not know ' + req.method + ' ' + req.url });
 }).listen(PORT, () => console.log('mock api on ' + PORT));
