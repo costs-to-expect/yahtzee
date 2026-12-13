@@ -69,6 +69,7 @@ installed with the PHP the app runs on.
 | `SCORE_CORRECTIONS` | `true` switches on undo, change and clear for a score, see below, it is `false` unless you set it |
 | `STATS_BACKFILL_PAUSE_MS` | How long the job that collects a player's older games waits between its requests to the API, in milliseconds, 400 unless you set it, see **Stats** |
 | `STATS_BACKFILL_BACKOFF_SECONDS` | How long that job waits when the API says it is being asked for too much, 60 unless you set it |
+| `ACTIVITY_SECONDS` | How often an open signed-in score sheet asks for the activity of the game, in seconds, 30 unless you set it, never less than 15 or more than 300, see **Score sheets** |
 
 **The internal API key.** The API only lets its own trusted apps register an account and request a password reset, 
 both return a token which the app emails, so they are protected by an `X-Internal-Api-Key` header. Set 
@@ -135,6 +136,16 @@ the API replaces the sheet it is sent, rather than merging into the stored one. 
 a combination, so that has never been needed. Before switching it on, clear a score on a test game and reload the
 page: if the score comes back the API merges and it has to stay off. When it is off a scored row is locked, as it always
 was, and the server refuses to overwrite or clear a score.
+
+**Activity.** The signed-in score sheet has an Activity section under "Everyone": the latest 30 scores saved in the
+game, from the signed-in sheet and from every public link, worded for people ("Ben scored three fours (12)", a Yahtzee
+stands out). It reads the game's log in the API, `ChangeScore` writes an entry for every score (a sentence and its
+parameters) and the API sends the whole log, newest first, so nothing is stored in the app's database
+(`App\Support\ActivityFeed` words the entries, `View\Game::activity` is the address). The sheet reads it about every
+`ACTIVITY_SECONDS` (30), not while the tab is hidden, once for a finished game and with a longer wait after each failed
+read. A read is the log plus the two lookups every signed-in request makes (the resource type and the resource).
+Public score sheets never have the section or its address, it is for the person running the game, and it ignores the
+setting that hides the scoreboard from the players.
 
 ## Stats
 

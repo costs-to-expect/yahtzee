@@ -89,6 +89,7 @@ run flows.js
 run score-sheet.js
 run share-and-account.js
 run hidden-scoreboard.js
+run activity.js
 [ -n "$FILTER" ] && [[ "accessibility.js" == *"$FILTER"* ]] && run accessibility.js
 
 if [ -z "$FILTER" ] || [[ "score-sheet.js" == *"$FILTER"* ]]; then

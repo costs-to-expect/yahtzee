@@ -131,14 +131,28 @@
     </main>
 
     @if ($scoreboard)
-        <aside class="mt-8 lg:sticky lg:top-28 lg:mt-0" aria-labelledby="everyone-heading">
-            <div class="flex items-baseline justify-between">
-                <h2 id="everyone-heading" class="text-lg font-extrabold tracking-tight">Everyone</h2>
-                <p class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600"><span class="relative flex h-2 w-2" aria-hidden="true"><span class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span></span>Live</p>
-            </div>
-            <ul id="everyone" class="card-list mt-3" aria-live="off"></ul>
-            <p class="mt-2.5 px-1 text-xs text-stone-600">Scores update by themselves, you never need to refresh.</p>
-        </aside>
+        {{-- The signed-in sheet also has the activity of the game under the scores. On a laptop the column stays in view and
+             the activity takes the room that is left, scrolling inside itself, so it never pushes past the screen --}}
+        <div class="mt-8 space-y-8 lg:sticky lg:top-28 lg:mt-0 lg:flex lg:max-h-[calc(100dvh-8rem)] lg:flex-col">
+            <aside class="lg:shrink-0" aria-labelledby="everyone-heading">
+                <div class="flex items-baseline justify-between">
+                    <h2 id="everyone-heading" class="text-lg font-extrabold tracking-tight">Everyone</h2>
+                    <p class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600"><span class="relative flex h-2 w-2" aria-hidden="true"><span class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span></span>Live</p>
+                </div>
+                <ul id="everyone" class="card-list mt-3" aria-live="off"></ul>
+                <p class="mt-2.5 px-1 text-xs text-stone-600">Scores update by themselves, you never need to refresh.</p>
+            </aside>
+
+            @if (! $public && isset($config['urls']['activity']))
+                <section class="lg:flex lg:min-h-48 lg:flex-1 lg:flex-col" aria-labelledby="activity-heading">
+                    <h2 id="activity-heading" class="text-lg font-extrabold tracking-tight lg:shrink-0">Activity</h2>
+                    <ul id="activity" class="card-list mt-3 max-h-96 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1" aria-live="off">
+                        <li class="px-4 py-5 text-sm text-stone-600">Scores from everyone in the game appear here as they are saved.</li>
+                    </ul>
+                    <p class="mt-2.5 px-1 text-xs text-stone-600 lg:shrink-0">Looks for new scores about every {{ $config['activity']['seconds'] }} seconds.</p>
+                </section>
+            @endif
+        </div>
     @endif
 </div>
 

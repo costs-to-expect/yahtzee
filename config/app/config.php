@@ -15,6 +15,10 @@ return [
     // Undo, change and clear a score. They remove a key from the stored score sheet, which needs the API to replace
     // the sheet it is sent, switch them on once that has been confirmed against the API
     'score_corrections' => (bool) env('SCORE_CORRECTIONS', false),
+    // How often the signed-in score sheet asks for the activity of the game (the latest scores from every player), in
+    // seconds. Every signed-in sheet that is open asks, so this is the dial for the load, it is never less than 15
+    // and never more than 300
+    'activity_seconds' => min(300, max(15, (int) env('ACTIVITY_SECONDS', 30))),
     // The job that collects the stats of a player's finished games waits this many milliseconds between its requests,
     // the API allows a player 300 a minute and the player is using it too, and this many seconds when the API says
     // it is being asked for too much

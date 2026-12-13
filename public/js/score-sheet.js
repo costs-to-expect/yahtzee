@@ -2,6 +2,7 @@
  * The score sheet. The page (resources/views/components/score-sheet.blade.php) holds the totals bar and the places to
  * draw into, the sheet itself and the settings come from the JSON in #sheet-config. This script draws every row, takes
  * the scores, saves them and keeps "Everyone" up to date (unless the public scoreboard is switched off for the game).
+ * The signed-in sheet also keeps the game's activity, the latest scores everyone has saved, up to date.
  *
  * Scores are saved one at a time, in the order they were tapped: the server reads the whole sheet, adds the score and
  * writes it back, so two saves at once would lose one of them. The screen updates straight away and a pill says
@@ -600,11 +601,124 @@
             .catch(function () { /* the panel keeps what it has, the next read tries again */ });
     }
 
+    // ---- Activity ----------------------------------------------------------------------------------------------------
+
+    // The signed-in sheet shows the latest scores saved in the game, from every sheet and every public link, read from the
+    // game's log. The log is the whole game and every open sheet reads it, so it is read about every config.activity.seconds
+    // (30), never while the tab is hidden, and once for a finished game. A read that fails waits twice as long, up to two
+    // minutes, then tries again. A public page has no address for it and no section to draw into.
+
+    var activityUrl = typeof config.urls.activity === 'string' && $('activity') ? config.urls.activity : null;
+    var activityEvery = ((config.activity && config.activity.seconds) || 30) * 1000;
+    var activityNames = (config.activity && config.activity.names) || {};
+    var activityEmpty = '<li class="px-4 py-5 text-sm text-stone-600">Scores from everyone in the game appear here as they are saved.</li>';
+    var activity = null;       // the entries as last read, newest first, null until the first read
+    var activitySeen = {};     // the ids that have been drawn, anything else is new
+    var activityDrawn = false; // the first read is the game so far, only what arrives after it is new
+    var activityWait = activityEvery;
+    var activityTimer = null;
+    var activityReadAt = 0;
+    var activityStopped = false;
+
+    function ago(iso) {
+        var then = Date.parse(iso);
+        if (isNaN(then)) { return ''; }
+
+        var seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
+        if (seconds < 45) { return 'just now'; }
+
+        var minutes = Math.round(seconds / 60);
+        if (minutes < 60) { return minutes + ' min ago'; }
+
+        var hours = Math.round(minutes / 60);
+        if (hours < 24) { return hours + (hours === 1 ? ' hour ago' : ' hours ago'); }
+
+        return new Date(then).toLocaleDateString(undefined, {day: 'numeric', month: 'short'});
+    }
+
+    function renderActivity() {
+        if (activityUrl === null || activity === null) { return; }
+
+        $('activity').innerHTML = activity.length === 0 ? activityEmpty : activity.map(function (item) {
+            var name = item.player && activityNames[item.player] ? activityNames[item.player] : 'Someone';
+            var special = item.kind === 'yahtzee' || item.kind === 'bonus';
+            var fresh = activityDrawn && !activitySeen[item.id];
+
+            return '<li class="flex items-start gap-3 px-4 py-3 ' + (special ? 'bg-amber-50/70' : (fresh ? 'bg-brand-50/70' : '')) + '">' +
+                UI.avatar(name, item.player ? toneOf(item.player) : 0, 'h-8 w-8 text-sm') +
+                '<span class="min-w-0 flex-1"><span class="block text-sm"><strong class="font-bold">' + UI.escape(name) + '</strong> ' + UI.escape(item.text) +
+                (fresh ? '<span class="sr-only"> (new)</span>' : '') + '</span>' +
+                '<span class="block text-xs text-stone-600">' + UI.escape(ago(item.created)) + '</span></span>' +
+                (special ? '<span class="mt-0.5 shrink-0 text-amber-600">' + UI.icon('sparkles', 'h-5 w-5') + '</span>' : '') + '</li>';
+        }).join('');
+
+        activity.forEach(function (item) { activitySeen[item.id] = true; });
+        activityDrawn = true;
+    }
+
+    function scheduleActivity() {
+        window.clearTimeout(activityTimer);
+
+        // A finished game has nothing more to say, a hidden tab is picked up again when it is shown
+        if (activityStopped || readOnly || document.hidden) { return; }
+
+        activityTimer = window.setTimeout(readActivity, activityWait);
+    }
+
+    function readActivity() {
+        window.clearTimeout(activityTimer);
+        if (document.hidden) { return; }
+
+        activityReadAt = Date.now();
+
+        fetch(activityUrl, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+            .then(function (response) {
+                // Signed out, the next save says so, there is nothing to keep asking for
+                if (response.status === 401 || response.status === 419) { activityStopped = true; return null; }
+
+                if (!response.ok) { throw new Error('The activity could not be read'); }
+
+                return response.json();
+            })
+            .then(function (data) {
+                if (data && Array.isArray(data.activity)) {
+                    activity = data.activity;
+                    activityWait = activityEvery;
+                    renderActivity();
+                }
+            })
+            .catch(function () {
+                // The section keeps what it has
+                activityWait = Math.min(activityWait * 2, Math.max(120000, activityEvery));
+            })
+            .then(scheduleActivity);
+    }
+
+    function activityVisibility() {
+        if (document.hidden) { window.clearTimeout(activityTimer); return; }
+
+        // The times move on while the tab is away
+        renderActivity();
+
+        if (activityStopped || (readOnly && activity !== null)) { return; }
+
+        if (activity === null || Date.now() - activityReadAt >= activityEvery) {
+            readActivity();
+        } else {
+            scheduleActivity();
+        }
+    }
+
     render();
 
     if (scoreboard) {
         readEveryone();
         window.setInterval(readEveryone, 10000);
         document.addEventListener('visibilitychange', readEveryone);
+    }
+
+    if (activityUrl !== null) {
+        readActivity();
+        document.addEventListener('visibilitychange', activityVisibility);
     }
 })();

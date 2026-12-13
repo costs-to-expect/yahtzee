@@ -191,7 +191,8 @@ class Controller extends BaseController
      * What the score sheet script needs to draw the sheet and to save to it. It is written into the page as JSON, the
      * script keeps no other state, and the signed-in page and the public page differ only in their addresses.
      *
-     * @param array<string, string> $urls where to save, where to read everyone's scores and where to go back to
+     * @param array<string, string> $urls where to save, where to read everyone's scores and where to go back to, the
+     *      signed-in sheet also has where to read the activity of the game
      * @param array<string, string> $ids sent with every save by the signed-in page, the public link knows its own
      * @param bool $scoreboard false when the person running the game switched off the public scoreboard (the "Everyone"
      *      panel), the page does not draw it and the script never reads everyone's scores
@@ -217,7 +218,7 @@ class Controller extends BaseController
             }
         }
 
-        return [
+        $config = [
             'player' => ['id' => $player_id, 'name' => $player_name],
             'sheet' => $score_sheet,
             'complete' => $complete,
@@ -228,6 +229,17 @@ class Controller extends BaseController
             'ids' => (object) $ids,
             'scoreboard' => $scoreboard,
         ];
+
+        // Only the signed-in sheet shows the activity of the game. It is sent the name of every player, the log only
+        // knows their ids, and they are the host's players, so a public page, which never has this address, gets none
+        if (array_key_exists('activity', $urls)) {
+            $config['activity'] = [
+                'seconds' => (int) config('app.config.activity_seconds'),
+                'names' => (object) array_column($players, 'name', 'id'),
+            ];
+        }
+
+        return $config;
     }
 
     protected function numberOfTurns(array $score_sheet): int

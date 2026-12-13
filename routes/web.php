@@ -198,6 +198,11 @@ Route::group(
         )->name('game.player-scores');
 
         Route::get(
+            '/game/{game_id}/activity',
+            [Game::class, 'activity']
+        )->name('game.activity');
+
+        Route::get(
             '/add-players-to-game/{game_id}',
             [Game::class, 'addPlayersToGame']
         )->name('game.add-players.view');

@@ -28,6 +28,7 @@ class GuestAccessTest extends TestCase
             'score sheet' => ['GET', '/game/g-1/player/p-1/score-sheet'],
             'remove player' => ['POST', '/game/g-1/player/p-1/delete'],
             'player scores' => ['GET', '/game/g-1/player-scores'],
+            'activity' => ['GET', '/game/g-1/activity'],
             'complete game' => ['POST', '/game/g-1/complete'],
             'complete game and play again' => ['POST', '/game/g-1/complete-and-play-again'],
             'delete game' => ['POST', '/game/g-1/delete'],

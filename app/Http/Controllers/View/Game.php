@@ -6,6 +6,7 @@ namespace App\Http\Controllers\View;
 use App\Actions\Game\DeletePlayer;
 use App\Http\Controllers\Controller;
 use App\Models\ShareToken;
+use App\Support\ActivityFeed;
 use App\Support\GameBoard;
 use App\Support\ScoreRules;
 use Illuminate\Http\Request;
@@ -279,6 +280,29 @@ class Game extends Controller
         ]);
     }
 
+    /**
+     * The latest scores saved in the game, from the signed-in sheet and from every public link, for the activity
+     * section of the signed-in score sheet. One read of the game's log, the names come from the page.
+     */
+    public function activity(Request $request, string $game_id)
+    {
+        $this->bootstrap($request);
+
+        $log_response = $this->api->getGameLog(
+            $this->resource_type_id,
+            $this->resource_id,
+            $game_id
+        );
+
+        if ($log_response['status'] !== 200) {
+            abort($log_response['status'], 'Unable to fetch the game activity');
+        }
+
+        return response()->json([
+            'activity' => ActivityFeed::entries(is_array($log_response['content']) ? $log_response['content'] : []),
+        ]);
+    }
+
     public function scoreSheet(Request $request, string $game_id, string $player_id)
     {
         $this->bootstrap($request);
@@ -359,6 +383,7 @@ class Game extends Controller
                         'lower' => route('game.score-lower.action'),
                         'clear' => route('game.score-clear.action'),
                         'players' => route('game.player-scores', ['game_id' => $game_id]),
+                        'activity' => route('game.activity', ['game_id' => $game_id]),
                         'back' => route('home'),
                         'complete' => route('game.complete.action', ['game_id' => $game_id]),
                     ],

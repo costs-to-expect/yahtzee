@@ -332,6 +332,22 @@ class Service
         return $this->http->get($uri['uri']);
     }
 
+    /**
+     * The game's log, every score the players have saved, newest first. The API sends all of it, there is no way to ask
+     * for the latest or for what is new since a time.
+     */
+    #[ArrayShape(['status' => "integer", 'content' => "array"])]
+    public function getGameLog(
+        string $resource_type_id,
+        string $resource_id,
+        string $game_id
+    ): array
+    {
+        $uri = Uri::gameLog($resource_type_id, $resource_id, $game_id);
+
+        return $this->http->get($uri['uri']);
+    }
+
     #[ArrayShape(['status' => "integer", 'content' => "array", 'headers' => "array"])]
     public function getGames(
         string $resource_type_id,
